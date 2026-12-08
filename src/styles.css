@@ -539,3 +539,88 @@ body { background: #f7f4eb; }
   .collection { padding-top: 64px; }
   .product-grid { gap: 23px 12px; }
 }
+
+.announcement { font-size: 12px; }
+.brand small { font-size: 9px; }
+.main-nav button,.login-link { font-size: 14px; }
+.nav-count,.cart-button strong { font-size: 11px; }
+.cart-button,.user-greeting { font-size: 13px; }
+.eyebrow { font-size: 11px; }
+.hero-content>p { font-size: 16px; }
+.button { font-size: 14px; }
+.hero-note { font-size: 11px; }
+.hero-stamp { font-size: 10px; }
+.promise-row b { font-size: 13px; }
+.promise-row small { font-size: 11px; }
+.section-heading>p { font-size: 14px; }
+.category,.search-box input { font-size: 13px; }
+.product-tag,.sold-out-tag { font-size: 11px; }
+.product-copy span { font-size: 12px; }
+.product-copy>b { font-size: 14px; }
+.product-description { font-size: 13px; line-height: 1.7; }
+.text-link { font-size: 13px; }
+.collection-foot { font-size: 10px; }
+.story-banner p { font-size: 14px; }
+.footer-main p { font-size: 13px; }
+.footer-label { font-size: 11px; }
+.footer-main>div:nth-child(2)>button:not(.brand) { font-size: 13px; }
+.footer-bottom { font-size: 10px; }
+.dashboard-title>p,.muted-intro { font-size: 14px; }
+.back-link { font-size: 13px; }
+.panel-form label,.auth-form label,.product-editor label { font-size: 13px; }
+.panel-form input,.panel-form textarea,.auth-form input,.product-editor input,.product-editor textarea { font-size: 14px; }
+.payment-choice b { font-size: 13px; }
+.payment-choice small,.fine-print { font-size: 12px; }
+.remove-cart-item,.summary-product small { font-size: 12px; }
+.quantity-stepper,.summary-total { font-size: 13px; }
+.order-summary>p { font-size: 12px; }
+.order-main>small,.order-total>small { font-size: 12px; }
+.status-pill { font-size: 11px; }
+.order-actions button { font-size: 12px; }
+.order-total>b { font-size: 14px; }
+.stat-label { font-size: 12px; }
+.stat-card>small { font-size: 11px; }
+.admin-shortcuts>button>b { font-size: 13px; }
+.admin-shortcuts>button>small,.image-preview { font-size: 12px; }
+.managed-info>small,.customer-row>div>small,.joined-date { font-size: 11px; }
+.managed-actions button:first-child { font-size: 12px; }
+.cart-line-info>small { font-size: 12px; }
+.cart-line-controls span { font-size: 12px; }
+.cart-line-total { font-size: 13px; }
+.cart-drawer-footer>p,.continue-shopping { font-size: 12px; }
+.modal-copy>p,.auth-modal>p { font-size: 14px; }
+.modal-availability,.modal-quantity,.auth-switch,.auth-switch button { font-size: 12px; }
+.toast { font-size: 13px; }
+
+@media (max-width: 800px) {
+  .main-nav button { font-size: 14px; }
+  .promise-row small { font-size: 11px; }
+}
+@media (max-width: 580px) {
+  .announcement { font-size: 10px; }
+  .main-nav button,.login-link,.cart-button { font-size: 12px; }
+  .hero-content>p { font-size: 14px; }
+  .hero-note { font-size: 10px; }
+  .hero-stamp { font-size: 8px; }
+  .promise-row b { font-size: 11px; }
+  .promise-row small { font-size: 10px; }
+  .section-heading>p { font-size: 12px; }
+  .category,.search-box input { font-size: 11px; }
+  .product-tag,.sold-out-tag { font-size: 10px; }
+  .product-copy span { font-size: 10px; }
+  .product-description { min-height: 0; font-size: 11px; }
+  .text-link { font-size: 11px; }
+  .collection-foot { flex-wrap: wrap; font-size: 9px; }
+  .story-banner p { font-size: 13px; }
+  .footer-main p,.footer-main>div:nth-child(2)>button:not(.brand) { font-size: 12px; }
+  .footer-label { font-size: 10px; }
+  .footer-bottom { flex-wrap: wrap; gap: 8px; font-size: 9px; }
+  .dashboard-title>p,.muted-intro { font-size: 13px; }
+  .panel-form label,.auth-form label,.product-editor label { font-size: 12px; }
+  .panel-form input,.panel-form textarea,.auth-form input,.product-editor input,.product-editor textarea { font-size: 14px; }
+  .order-main>small,.order-total>small,.managed-info>small,.customer-row>div>small { font-size: 10px; }
+  .stat-label { font-size: 10px; }
+  .stat-card>small { font-size: 9px; }
+  .admin-shortcuts>button>small,.image-preview { font-size: 11px; }
+  .modal-copy>p,.auth-modal>p { font-size: 13px; }
+}
