@@ -624,3 +624,8 @@ body { background: #f7f4eb; }
   .admin-shortcuts>button>small,.image-preview { font-size: 11px; }
   .modal-copy>p,.auth-modal>p { font-size: 13px; }
 }
+.sign-in-required { display: flex; min-height: 56vh; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.sign-in-required .dashboard-title { max-width: 680px; margin-bottom: 24px; }
+.sign-in-required .dashboard-title>p { max-width: 540px; margin: 0 auto; }
+.create-account-link { margin-top: 20px; }
+.purchase-note { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 16px; color: var(--muted); font-size: 13px; line-height: 1.6; }
