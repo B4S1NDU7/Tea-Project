@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ArrowDown, ArrowLeft, ArrowRight, BadgeCheck, Box, Check, ChevronDown, CircleUserRound,
+  ArrowDown, ArrowLeft, ArrowRight, BadgeCheck, Box, Check, CircleUserRound,
   Clock3, Coffee, CreditCard, Leaf, LogOut, Menu, Minus, Package, Plus, Search, ShieldCheck,
   ShoppingBag, Sparkles, Sprout, Trash2, Truck, Users, X,
-} from 'lucide-react';
+} from './icons.jsx';
 import api, { assetUrl, messageFrom } from './api.js';
 import teaLogo from '../Images/WhatsApp Image 2026-12-08 at 2.45.01 PM.jpeg';
 
@@ -350,7 +350,24 @@ function App() {
         </section>}
         {page === 'shop' && user && <>
           <section className="hero">
-            <div className="hero-image" />
+            <div className="hero-art" aria-hidden="true">
+              <span className="hero-coordinate">06° 55' N <i> / </i> 80° 45' E</span>
+              <span className="hero-orbit hero-orbit-one" />
+              <span className="hero-orbit hero-orbit-two" />
+              <span className="hero-sun" />
+              <div className="tea-tin">
+                <span className="tea-tin-lid" />
+                <div className="tea-tin-label">
+                  <small>CEYLON CROWN</small>
+                  <strong>NO. 07</strong>
+                  <span>HIGH-GROWN<br />BLACK TEA</span>
+                  <i>FIELD HARVEST</i>
+                </div>
+              </div>
+              <span className="hero-leaf hero-leaf-one" />
+              <span className="hero-leaf hero-leaf-two" />
+              <span className="hero-art-note">HARVEST<br />01 / 26</span>
+            </div>
             <div className="hero-content">
               <span className="eyebrow"><span /> A little more ritual, every day</span>
               <h1>Good tea.<br /><em>Good things.</em></h1>
@@ -392,7 +409,13 @@ function App() {
             <div className="collection-foot"><span>MADE IN SMALL BATCHES, JUST FOR YOU</span><span>{displayedProducts.length} thoughtfully chosen blends</span></div>
           </section>
           <section className="story-banner">
-            <div className="story-photo" />
+            <div className="story-photo" aria-hidden="true">
+              <span className="story-coordinate">FIELD NOTES / 06.55 N</span>
+              <span className="story-contour contour-one" />
+              <span className="story-contour contour-two" />
+              <span className="story-leaf-mark" />
+              <span className="story-edition">CEYLON<br />FIELD ATLAS<br /><b>VOL. 01</b></span>
+            </div>
             <div><span className="eyebrow dark-eyebrow">A BETTER KIND OF CUP</span><h2>From the hills.<br /><em>With heart.</em></h2><p>We work with growers who believe the best things take time. Every leaf tells a story of the hands, the soil and the season behind it.</p><button className="text-link" onClick={() => document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth' })}>Find your next cup <ArrowRight size={15} /></button></div>
           </section>
         </>}
