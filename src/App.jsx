@@ -10,6 +10,26 @@ import teaLogo from '../Images/WhatsApp Image 2026-12-08 at 2.45.01 PM.jpeg';
 const money = (value) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', maximumFractionDigits: 0 }).format(value || 0);
 const photo = (url) => assetUrl(url);
 const initialProduct = { name: '', category: '', description: '', price: '', stock: '', weight: '', imageUrl: '' };
+const authSlides = [
+  {
+    eyebrow: 'CEYLON / FIELD NOTES 01',
+    title: 'Find your own kind of calm.',
+    text: 'A thoughtful cup begins with leaves grown slowly in the highlands.',
+    image: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=1400&q=85',
+  },
+  {
+    eyebrow: 'CEYLON / FIELD NOTES 02',
+    title: 'Rooted in the green hills.',
+    text: 'Meet small-batch teas, gathered with care and packed close to the source.',
+    image: 'https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?auto=format&fit=crop&w=1400&q=85',
+  },
+  {
+    eyebrow: 'CEYLON / FIELD NOTES 03',
+    title: 'Make room for a better ritual.',
+    text: 'Choose a blend for the morning, the pause, and everything in between.',
+    image: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=1400&q=85',
+  },
+];
 
 function App() {
   const [user, setUser] = useState(() => {
@@ -477,10 +497,55 @@ function App() {
 
       {selected && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><div className="product-modal"><button className="modal-close" onClick={() => setSelected(null)} aria-label="Close"><X /></button><div className="modal-photo">{photo(selected.imageUrl) ? <img src={photo(selected.imageUrl)} alt={selected.name} /> : <div className="photo-placeholder tint-1"><Leaf size={58} /></div>}</div><div className="modal-copy"><span className="eyebrow dark-eyebrow">{selected.category} · {selected.weight}</span><h2>{selected.name}</h2><p>{selected.description}</p><div className="modal-price">{money(selected.price)} <small>per packet</small></div><div className="modal-availability"><span className={selected.stock > 0 ? 'stock-dot' : 'stock-dot out'} />{selected.stock > 0 ? `${selected.stock} packets ready to ship` : 'Currently out of stock'}</div>{customer ? <div className="modal-quantity"><span>How many?</span><QuantityChooser max={Math.max(0, selected.stock - (cart.find((item) => item._id === selected._id)?.quantity || 0))} onOrder={(quantity) => addToCart(selected, quantity)} /></div> : <p className="purchase-note">Sign in with a customer account to add this tea to your cart.</p>}</div></div></div>}
 
-      {authOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { setAuthOpen(false); if (!user) setCheckout(false); } }}><div className="auth-modal"><button className="modal-close" onClick={() => { setAuthOpen(false); if (!user) setCheckout(false); }} aria-label="Close"><X /></button><div className="auth-icon"><Leaf /></div><span className="eyebrow dark-eyebrow">{authMode === 'login' ? 'GOOD TO HAVE YOU BACK' : 'A LITTLE MORE GOODNESS'}</span><h2>{authMode === 'login' ? 'Welcome back.' : 'Join the table.'}</h2><p>{authMode === 'login' ? 'Sign in to find your next favourite cup.' : 'Create an account to order your favourite teas.'}</p><form className="auth-form" onSubmit={signIn}>{authMode === 'register' && <label>Your name<input name="name" required minLength="2" autoComplete="name" placeholder="Your name" /> </label>}<label>Email address<input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></label><label>Password<input name="password" type="password" required minLength={authMode === 'register' ? 8 : 1} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} placeholder={authMode === 'register' ? 'At least 8 characters' : 'Your password'} /></label><button className="button button-green full-button" disabled={busy}>{busy ? 'One moment…' : authMode === 'login' ? 'Sign in' : 'Create my account'} <ArrowRight size={16} /></button></form><div className="auth-switch">{authMode === 'login' ? 'New to Ceylon Crown?' : 'Already part of the table?'} <button onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>{authMode === 'login' ? 'Create an account' : 'Sign in'}</button></div></div></div>}
+      {authOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { setAuthOpen(false); if (!user) setCheckout(false); } }}><div className="auth-modal"><AuthSlideshow authMode={authMode} onModeSwitch={() => setAuthMode((mode) => mode === 'login' ? 'register' : 'login')} /><div className="auth-panel"><button className="modal-close" onClick={() => { setAuthOpen(false); if (!user) setCheckout(false); }} aria-label="Close"><X /></button><div className="auth-icon"><Leaf /></div><span className="eyebrow dark-eyebrow">{authMode === 'login' ? 'GOOD TO HAVE YOU BACK' : 'A LITTLE MORE GOODNESS'}</span><h2>{authMode === 'login' ? 'Welcome back.' : 'Join the table.'}</h2><p>{authMode === 'login' ? 'Sign in to find your next favourite cup.' : 'Create an account to order your favourite teas.'}</p><form className="auth-form" onSubmit={signIn}>{authMode === 'register' && <label>Your name<input name="name" required minLength="2" autoComplete="name" placeholder="Your name" /> </label>}<label>Email address<input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></label><label>Password<input name="password" type="password" required minLength={authMode === 'register' ? 8 : 1} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} placeholder={authMode === 'register' ? 'At least 8 characters' : 'Your password'} /></label><button className="button button-green full-button" disabled={busy}>{busy ? 'One moment…' : authMode === 'login' ? 'Sign in' : 'Create my account'} <ArrowRight size={16} /></button></form><div className="auth-switch">{authMode === 'login' ? 'New to Ceylon Crown?' : 'Already part of the table?'} <button onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>{authMode === 'login' ? 'Create an account' : 'Sign in'}</button></div></div></div></div>}
 
       {(notice || error) && <div className={`toast ${error ? 'toast-error' : ''}`} role="status">{error ? <X size={16} /> : <Check size={16} />}{error || notice}<button onClick={() => { setNotice(''); setError(''); }}><X size={15} /></button></div>}
     </div>
+  );
+}
+
+function AuthSlideshow({ authMode, onModeSwitch }) {
+  const [activeSlide, setActiveSlide] = useState(0);
+  const slide = authSlides[activeSlide];
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setActiveSlide((current) => (current + 1) % authSlides.length);
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [activeSlide]);
+
+  return (
+    <section className="auth-slideshow" aria-label="Ceylon Crown tea stories">
+      <div className="auth-slide-image" key={slide.image} style={{ backgroundImage: `url("${slide.image}")` }} />
+      <div className="auth-slide-shade" />
+      <div className="auth-slide-copy" key={slide.eyebrow}>
+        <span className="auth-slide-eyebrow">{slide.eyebrow}</span>
+        <h2>{slide.title}</h2>
+        <p>{slide.text}</p>
+        <button className="auth-slide-cta" onClick={onModeSwitch}>
+          {authMode === 'login' ? 'Create your account' : 'Back to sign in'}
+          <ArrowRight size={16} />
+        </button>
+      </div>
+      <div className="auth-slideshow-footer">
+        <div className="auth-progress" role="group" aria-label="Choose a tea story">
+          {authSlides.map((item, index) => (
+            <button
+              key={item.eyebrow}
+              className={index === activeSlide ? 'active' : ''}
+              aria-label={`Show slide ${index + 1}: ${item.eyebrow}`}
+              aria-pressed={index === activeSlide}
+              onClick={() => setActiveSlide(index)}
+            >
+              <span />
+            </button>
+          ))}
+        </div>
+        <span className="auth-slide-count">{String(activeSlide + 1).padStart(2, '0')} / 03</span>
+      </div>
+      <span className="auth-photo-caption">GROWN WITH CARE · PACKED AT SOURCE</span>
+    </section>
   );
 }
 
