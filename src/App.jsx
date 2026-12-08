@@ -455,8 +455,14 @@ function App() {
           </div>
         </section>}
 
-        {page === 'orders' && <section className="page-section">
+        {page === 'orders' && <section className="page-section customer-account-page">
           <div className="dashboard-title"><span className="eyebrow dark-eyebrow">YOUR TEA, ON ITS WAY</span><h1>My <em>orders.</em></h1><p>Keep an eye on your parcels, from our packing table to your doorstep.</p></div>
+          <div className="customer-profile-card">
+            <div className="customer-profile-avatar" aria-hidden="true">{(user?.name?.trim()?.[0] || user?.email?.trim()?.[0] || 'T').toUpperCase()}</div>
+            <div className="customer-profile-main"><span className="profile-kicker">YOUR PROFILE</span><h2>{user?.name || 'Tea customer'}</h2><div className="customer-profile-email"><span>EMAIL ADDRESS</span><strong>{user?.email || 'Email address not available'}</strong></div></div>
+            <div className="customer-profile-note"><span>ACCOUNT TYPE</span><strong>Ceylon Crown customer</strong><small>Your tea orders, all in one place.</small></div>
+          </div>
+          <div className="customer-orders-heading"><div><span className="eyebrow dark-eyebrow">YOUR ORDER HISTORY</span><h2>Parcels you've placed</h2></div><span className="customer-orders-count">{orders.length} {orders.length === 1 ? 'order' : 'orders'}</span></div>
           <OrderList orders={orders} admin={false} onUpdate={updateOrder} />
         </section>}
 
@@ -559,14 +565,34 @@ function Stat({ icon, label, value, detail, warm }) {
 }
 
 function OrderList({ orders, admin, onUpdate, compact = false }) {
-  if (!orders.length) return <div className="empty-state">{admin ? 'No orders just yet. Your first parcel is around the corner.' : 'You have no orders yet. Your next favourite cup is waiting.'}</div>;
-  return <div className={`order-list ${compact ? 'compact-orders' : ''}`}>{orders.map((order) => {
+  if (!orders.length) return <div className={`empty-state ${admin ? '' : 'customer-empty-orders'}`}>{admin ? 'No orders just yet. Your first parcel is around the corner.' : 'You have no orders yet. Your next favourite cup is waiting.'}</div>;
+  return <div className={`order-list ${compact ? 'compact-orders' : ''} ${admin ? 'admin-order-list' : 'customer-order-list'}`}>{orders.map((order) => {
     const pending = order.status === 'pending';
     const customerName = order.customer?.name || 'Customer';
     const items = order.items?.length
       ? order.items
       : (order.productName ? [{ productName: order.productName, quantity: order.quantity, unitPrice: order.unitPrice }] : []);
     const itemCount = items.reduce((total, item) => total + item.quantity, 0);
+    if (!admin) {
+      const orderDate = new Date(order.createdAt).toLocaleDateString('en-LK', { day: 'numeric', month: 'long', year: 'numeric' });
+      return <article className="customer-order-card" key={order._id}>
+        <div className="customer-order-header">
+          <div className="customer-order-placed"><span>ORDER PLACED</span><strong>{orderDate}</strong></div>
+          <div className="customer-order-badges"><span className={`status-pill status-${order.status}`}>{order.status}</span><span className="customer-order-item-count">{itemCount} packet{itemCount === 1 ? '' : 's'}</span></div>
+        </div>
+        <div className="customer-order-content">
+          <div className="customer-order-items">{items.map((item, index) => <div className="customer-order-item" key={`${order._id}-${index}`}>
+            <span className="customer-order-item-icon"><Coffee size={19} /></span>
+            <div className="customer-order-item-copy"><b>{item.productName}</b><small>{item.quantity} packet{item.quantity === 1 ? '' : 's'} · {money(item.unitPrice)} each</small></div>
+            <strong>{money(item.lineTotal ?? item.unitPrice * item.quantity)}</strong>
+          </div>)}</div>
+          <aside className="customer-order-summary">
+            <div className="customer-order-payment"><span>Payment method</span><strong>Cash on delivery</strong></div>
+            <div className="customer-order-total"><span>Total due</span><strong>{money(order.total)}</strong></div>
+          </aside>
+        </div>
+      </article>;
+    }
     return <article className="order-card" key={order._id}>
       <div className="order-icon"><Coffee size={20} /></div>
       <div className="order-main"><div className="order-title"><b>{items.map((item) => `${item.productName} ×${item.quantity}`).join(', ')}</b><span className={`status-pill status-${order.status}`}>{order.status}</span></div><small>{admin ? `${customerName}${order.customer?.email ? ` · ${order.customer.email}` : ''}` : new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} · {itemCount} packet{itemCount === 1 ? '' : 's'} · Cash on delivery</small>{admin && !compact && <small className="address-line">{order.shippingAddress}</small>}</div>
