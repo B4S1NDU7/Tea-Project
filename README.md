@@ -39,7 +39,7 @@ Requirements: Node.js 20+ and a MongoDB database (local or MongoDB Atlas).
 
 6. Open the Vite URL printed in the terminal (normally `http://localhost:5173`). Sign in to the admin panel using the email and password entered during admin setup; customers can register from the same sign-in dialog.
 
-The backend listens on port 5000 by default. `GET /api/health` is available for service health checks. Prices are displayed in INR and can be adapted in `frontend/src/App.jsx`.
+The backend listens on port 5000 by default. `GET /api/health` is available for service health checks. Prices are displayed in Sri Lankan rupees (LKR) in `frontend/src/App.jsx`.
 Product images can be selected from the device as JPEG, PNG, or WebP files up to 5 MB; they are stored with their products in MongoDB.
 
 ## Deploy

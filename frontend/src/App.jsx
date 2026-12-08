@@ -7,7 +7,7 @@ import {
 import api, { assetUrl, messageFrom } from './api.js';
 import teaLogo from '../Images/WhatsApp Image 2026-12-08 at 2.45.01 PM.jpeg';
 
-const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value || 0);
+const money = (value) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', maximumFractionDigits: 0 }).format(value || 0);
 const photo = (url) => assetUrl(url);
 const initialProduct = { name: '', category: '', description: '', price: '', stock: '', weight: '', imageUrl: '' };
 
@@ -275,7 +275,7 @@ function App() {
 
   return (
     <div className="app-shell">
-      <div className="announcement"><Sprout size={14} /> Small-batch teas, thoughtfully packed at the source <span>Free delivery on orders over ₹1,500</span></div>
+      <div className="announcement"><Sprout size={14} /> Small-batch teas, thoughtfully packed at the source <span>Free delivery on orders over LKR 1,500</span></div>
       <header className="site-header">
         <button className="brand" onClick={() => nav('shop')} aria-label="Ceylon Crown Tea home">
           <img className="brand-logo" src={teaLogo} alt="Ceylon Crown Tea" />
@@ -383,7 +383,7 @@ function App() {
             <form className="product-editor" onSubmit={saveProduct}><div className="table-heading"><div><span className="eyebrow dark-eyebrow">{editingId ? 'MAKE IT JUST RIGHT' : 'A NEW FAVOURITE'}</span><h2>{editingId ? 'Edit tea packet' : 'Add a tea packet'}</h2></div>{editingId && <button className="icon-btn" type="button" onClick={() => { setEditingId(''); setProductForm(initialProduct); setProductImage(null); }}><X size={17} /></button>}</div>
               <label>Tea name<input required maxLength="100" value={productForm.name} onChange={(event) => setProductForm({ ...productForm, name: event.target.value })} placeholder="e.g. Highland Breakfast" /></label>
               <div className="form-two"><label>Category<input required value={productForm.category} onChange={(event) => setProductForm({ ...productForm, category: event.target.value })} placeholder="e.g. Black tea" /></label><label>Packet size<input required value={productForm.weight} onChange={(event) => setProductForm({ ...productForm, weight: event.target.value })} placeholder="e.g. 100 g" /></label></div>
-              <div className="form-two"><label>Price (₹)<input type="number" min="1" step="1" required value={productForm.price} onChange={(event) => setProductForm({ ...productForm, price: event.target.value })} placeholder="480" /></label><label>Stock (packets)<input type="number" min="0" step="1" required value={productForm.stock} onChange={(event) => setProductForm({ ...productForm, stock: event.target.value })} placeholder="32" /></label></div>
+              <div className="form-two"><label>Price (LKR)<input type="number" min="1" step="1" required value={productForm.price} onChange={(event) => setProductForm({ ...productForm, price: event.target.value })} placeholder="480" /></label><label>Stock (packets)<input type="number" min="0" step="1" required value={productForm.stock} onChange={(event) => setProductForm({ ...productForm, stock: event.target.value })} placeholder="32" /></label></div>
               <label>Tea image <span className="optional">optional · JPEG, PNG or WebP, up to 5 MB</span><input className="image-file-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={selectProductImage} /></label>
               {(imagePreview || photo(productForm.imageUrl)) && <div className="image-preview"><img src={imagePreview || photo(productForm.imageUrl)} alt="Tea packet preview" /><span>{productImage?.name || 'Current product image'}</span></div>}
               <label>The story behind it<textarea required rows="4" maxLength="1000" value={productForm.description} onChange={(event) => setProductForm({ ...productForm, description: event.target.value })} placeholder="A few words about what makes this tea special…" /></label>
