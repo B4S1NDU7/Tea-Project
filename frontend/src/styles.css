@@ -19,7 +19,8 @@ button, input, textarea { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .58; }
 ::selection { color: #fff; background: #466d4a; }
-.app-shell { overflow: hidden; min-height: 100vh; }
+.app-shell { display: flex; flex-direction: column; overflow: hidden; min-height: 100vh; }
+.app-shell > main { flex: 1 0 auto; }
 .announcement { height: 34px; display: flex; justify-content: center; align-items: center; gap: 8px; background: #1c432e; color: #f4f3e8; font-size: 10px; letter-spacing: .035em; }
 .announcement svg { color: #bad1ae; }
 .announcement span { margin-left: 18px; color: #d7ddc9; }
@@ -107,7 +108,7 @@ button:disabled { cursor: not-allowed; opacity: .58; }
 .story-banner h2 { font-size: 40px; }
 .story-banner h2 em { color: #798c70; }
 .story-banner p { max-width: 370px; margin: 18px 0 20px; color: #777e74; font-size: 11px; line-height: 1.9; }
-.site-footer { padding: 50px max(calc((100vw - 1152px)/2),6vw) 0; background: #1b3d2c; color: #eaece1; }
+.site-footer { margin-top: auto; padding: 50px max(calc((100vw - 1152px)/2),6vw) 0; background: #1b3d2c; color: #eaece1; }
 .footer-main { display: grid; grid-template-columns: 1.5fr 1fr 1fr; padding-bottom: 39px; }
 .footer-brand { color: #f0efe4; }
 .footer-brand .brand-logo { width: 78px; height: 78px; mix-blend-mode: normal; }
