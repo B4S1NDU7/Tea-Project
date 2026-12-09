@@ -37,8 +37,6 @@ function App() {
   });
   const [cart, setCart] = useState(() => {
     try {
-      const savedUser = JSON.parse(localStorage.getItem('verdant-user') || 'null');
-      if (savedUser?.role !== 'customer') return [];
       const saved = JSON.parse(localStorage.getItem('verdant-cart') || '[]');
       return Array.isArray(saved) ? saved.filter((item) => item?._id && Number.isInteger(item.quantity) && item.quantity > 0) : [];
     } catch { return []; }
@@ -116,13 +114,8 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (!user) {
-      setProducts([]);
-      setSelected(null);
-      return;
-    }
     loadProducts();
-  }, [user, loadProducts]);
+  }, [loadProducts]);
   useEffect(() => {
     if (!user) return;
     if (user.role === 'admin') loadAdminData();
@@ -136,13 +129,8 @@ function App() {
       && `${product.name} ${product.description} ${product.category}`.toLowerCase().includes(query.toLowerCase()));
 
   const addToCart = (product, quantity) => {
-    if (user?.role !== 'customer') {
-      if (!user) {
-        setAuthMode('login');
-        setAuthOpen(true);
-      } else {
-        report('Only customer accounts can add tea to a cart.');
-      }
+    if (user?.role === 'admin') {
+      report('Administrator accounts cannot add tea to a cart.');
       return;
     }
     const alreadyInCart = cart.some((item) => item._id === product._id);
@@ -171,14 +159,9 @@ function App() {
   };
 
   const proceedToCheckout = () => {
-    if (user?.role !== 'customer') {
+    if (user?.role === 'admin') {
       setCartOpen(false);
-      if (!user) {
-        setAuthMode('login');
-        setAuthOpen(true);
-      } else {
-        report('Only customer accounts can place orders.');
-      }
+      report('Administrator accounts cannot place customer orders.');
       return;
     }
     if (!cart.length) return;
@@ -193,7 +176,6 @@ function App() {
     setUser(null);
     setCart([]);
     setPage('shop');
-    setProducts([]);
     setOrders([]);
     setUsers([]);
     setCheckout(false);
@@ -230,11 +212,23 @@ function App() {
       await api.post('/orders', {
         items: cart.map((item) => ({ productId: item._id, quantity: item.quantity })),
         shippingAddress: form.get('address'),
+        ...(!customer ? {
+          guest: {
+            name: form.get('name'),
+            phone: form.get('phone'),
+            email: form.get('email'),
+          },
+        } : {}),
       });
       setCart([]);
       setCheckout(false);
-      setPage('orders');
-      await Promise.all([loadProducts(), loadCustomerOrders()]);
+      if (customer) {
+        setPage('orders');
+        await Promise.all([loadProducts(), loadCustomerOrders()]);
+      } else {
+        setPage('shop');
+        await loadProducts();
+      }
       notify('Order placed! Payment is due on delivery.');
     } catch (problem) {
       report(messageFrom(problem));
@@ -310,16 +304,18 @@ function App() {
 
   const nav = (nextPage) => {
     const adminPages = ['admin', 'admin-orders', 'manage', 'customers'];
-    if (nextPage === 'checkout' || nextPage === 'orders') {
+    if (nextPage === 'orders' && user?.role !== 'customer') {
       if (!user) {
         setAuthMode('login');
         setAuthOpen(true);
-        return;
+      } else {
+        report('Customer accounts are required to view order history.');
       }
-      if (user.role !== 'customer') {
-        report('Customer accounts are required for shopping and order history.');
-        return;
-      }
+      return;
+    }
+    if (nextPage === 'checkout' && user?.role === 'admin') {
+      report('Administrator accounts cannot place customer orders.');
+      return;
     }
     if (adminPages.includes(nextPage) && user?.role !== 'admin') {
       if (!user) {
@@ -355,7 +351,7 @@ function App() {
           </>}
         </nav>
         <div className="header-actions">
-          {customer && <button className="cart-button" onClick={() => setCartOpen(true)} aria-label={`Open cart, ${cartCount} items`}><ShoppingBag size={17} /><span>Cart</span><strong>{cartCount}</strong></button>}
+          {(customer || !user) && <button className="cart-button" onClick={() => setCartOpen(true)} aria-label={`Open cart, ${cartCount} items`}><ShoppingBag size={17} /><span>Cart</span><strong>{cartCount}</strong></button>}
           {user ? <><span className="user-greeting"><CircleUserRound size={17} /> {user.name.split(' ')[0]}</span><button className="icon-btn" onClick={logout} title="Sign out"><LogOut size={18} /></button></>
             : <button className="login-link" onClick={() => { setAuthMode('login'); setAuthOpen(true); }}>Sign in <ArrowRight size={15} /></button>}
         </div>
@@ -363,12 +359,7 @@ function App() {
       </header>
 
       <main>
-        {page === 'shop' && !user && <section className="page-section sign-in-required">
-          <div className="dashboard-title"><span className="eyebrow dark-eyebrow">WELCOME TO CEYLON CROWN</span><h1>Your next favourite cup <em>awaits.</em></h1><p>Sign in or create a customer account to browse the tea collection and place an order.</p></div>
-          <button className="button button-green" onClick={() => { setAuthMode('login'); setAuthOpen(true); }}>Sign in to browse <ArrowRight size={16} /></button>
-          <button className="text-link create-account-link" onClick={() => { setAuthMode('register'); setAuthOpen(true); }}>Create a customer account <ArrowRight size={15} /></button>
-        </section>}
-        {page === 'shop' && user && <>
+        {page === 'shop' && <>
           <section className="hero">
             <div className="hero-art" aria-hidden="true">
               <span className="hero-coordinate">06° 55' N <i> / </i> 80° 45' E</span>
@@ -445,6 +436,11 @@ function App() {
           <div className="checkout-layout">
             <div><span className="eyebrow dark-eyebrow">ONE LAST THING</span><h1>Make it <em>yours.</em></h1><p className="muted-intro">A few details and your next favourite cup is on its way.</p>
               <form className="panel-form" onSubmit={submitOrder}>
+                {!customer && <>
+                  <label>Your name<input name="name" required minLength="2" maxLength="80" autoComplete="name" placeholder="Full name" /></label>
+                  <label>Contact phone<input name="phone" type="tel" required maxLength="30" autoComplete="tel" placeholder="+94 77 123 4567" /></label>
+                  <label>Email address <span className="optional">optional</span><input name="email" type="email" maxLength="254" autoComplete="email" placeholder="you@example.com" /></label>
+                </>}
                 <label>Delivery address<textarea name="address" placeholder="Street, area, city, PIN code" required minLength="8" rows="4" /></label>
                 <div className="payment-choice"><span className="payment-icon"><CreditCard size={19} /></span><span><b>Cash on delivery</b><small>Pay in cash when your tea arrives</small></span><Check size={18} /></div>
                 <button className="button button-green full-button" disabled={busy}>{busy ? 'Placing your order…' : 'Place my order'} <ArrowRight size={16} /></button>
@@ -499,9 +495,9 @@ function App() {
 
       <footer className="site-footer"><div className="footer-main"><div><button className="brand footer-brand" onClick={() => nav('shop')} aria-label="Ceylon Crown Tea home"><img className="brand-logo" src={teaLogo} alt="Ceylon Crown Tea" /></button><p>A slower, more thoughtful cup.<br />From our gardens to your table.</p></div><div><span className="footer-label">COME ON IN</span><button onClick={() => nav('shop')}>The collection</button>{customer && <button onClick={() => nav('orders')}>My orders</button>}</div><div><span className="footer-label">MADE WITH CARE</span><p>Small batch. Grown with care.<br />Always, always brewed with love.</p></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Ceylon Crown Tea</span><span>GOOD TEA, GOOD THINGS <Leaf size={13} /></span></div></footer>
 
-      {cartOpen && customer && <div className="modal-backdrop cart-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCartOpen(false); }}><aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Shopping cart"><div className="cart-drawer-heading"><div><span className="eyebrow dark-eyebrow">YOUR LITTLE COLLECTION</span><h2>Your cart <span>({cartCount})</span></h2></div><button className="modal-close" onClick={() => setCartOpen(false)} aria-label="Close cart"><X /></button></div>{cart.length ? <><div className="cart-lines">{cart.map((item) => <div className="cart-line" key={item._id}>{photo(item.imageUrl) ? <img src={photo(item.imageUrl)} alt="" /> : <div className="cart-line-placeholder"><Leaf /></div>}<div className="cart-line-info"><b>{item.name}</b><small>{item.weight} · {money(item.price)}</small><div className="cart-line-controls"><button disabled={item.quantity <= 1} onClick={() => changeCartQuantity(item._id, item.quantity - 1)} aria-label={`Decrease ${item.name} quantity`}><Minus size={13} /></button><span>{item.quantity}</span><button disabled={item.quantity >= item.stock} onClick={() => changeCartQuantity(item._id, item.quantity + 1)} aria-label={`Increase ${item.name} quantity`}><Plus size={13} /></button><button className="remove-cart-item" onClick={() => removeFromCart(item._id)}>Remove</button></div></div><b className="cart-line-total">{money(item.price * item.quantity)}</b></div>)}</div><div className="cart-drawer-footer"><div className="summary-total"><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><p>Delivery charges calculated at the door, where applicable.</p><button className="button button-green full-button" onClick={proceedToCheckout}>Proceed to checkout <ArrowRight size={16} /></button><button className="continue-shopping" onClick={() => setCartOpen(false)}>Continue shopping</button></div></> : <div className="cart-empty"><ShoppingBag size={30} /><p>Your cart is waiting for a little tea.</p><button className="text-link" onClick={() => { setCartOpen(false); nav('shop'); }}>Browse the collection <ArrowRight size={15} /></button></div>}</aside></div>}
+      {cartOpen && (customer || !user) && <div className="modal-backdrop cart-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCartOpen(false); }}><aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Shopping cart"><div className="cart-drawer-heading"><div><span className="eyebrow dark-eyebrow">YOUR LITTLE COLLECTION</span><h2>Your cart <span>({cartCount})</span></h2></div><button className="modal-close" onClick={() => setCartOpen(false)} aria-label="Close cart"><X /></button></div>{cart.length ? <><div className="cart-lines">{cart.map((item) => <div className="cart-line" key={item._id}>{photo(item.imageUrl) ? <img src={photo(item.imageUrl)} alt="" /> : <div className="cart-line-placeholder"><Leaf /></div>}<div className="cart-line-info"><b>{item.name}</b><small>{item.weight} · {money(item.price)}</small><div className="cart-line-controls"><button disabled={item.quantity <= 1} onClick={() => changeCartQuantity(item._id, item.quantity - 1)} aria-label={`Decrease ${item.name} quantity`}><Minus size={13} /></button><span>{item.quantity}</span><button disabled={item.quantity >= item.stock} onClick={() => changeCartQuantity(item._id, item.quantity + 1)} aria-label={`Increase ${item.name} quantity`}><Plus size={13} /></button><button className="remove-cart-item" onClick={() => removeFromCart(item._id)}>Remove</button></div></div><b className="cart-line-total">{money(item.price * item.quantity)}</b></div>)}</div><div className="cart-drawer-footer"><div className="summary-total"><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><p>Delivery charges calculated at the door, where applicable.</p><button className="button button-green full-button" onClick={proceedToCheckout}>Proceed to checkout <ArrowRight size={16} /></button><button className="continue-shopping" onClick={() => setCartOpen(false)}>Continue shopping</button></div></> : <div className="cart-empty"><ShoppingBag size={30} /><p>Your cart is waiting for a little tea.</p><button className="text-link" onClick={() => { setCartOpen(false); nav('shop'); }}>Browse the collection <ArrowRight size={15} /></button></div>}</aside></div>}
 
-      {selected && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><div className="product-modal"><button className="modal-close" onClick={() => setSelected(null)} aria-label="Close"><X /></button><div className="modal-photo">{photo(selected.imageUrl) ? <img src={photo(selected.imageUrl)} alt={selected.name} /> : <div className="photo-placeholder tint-1"><Leaf size={58} /></div>}</div><div className="modal-copy"><span className="eyebrow dark-eyebrow">{selected.category} · {selected.weight}</span><h2>{selected.name}</h2><p>{selected.description}</p><div className="modal-price">{money(selected.price)} <small>per packet</small></div><div className="modal-availability"><span className={selected.stock > 0 ? 'stock-dot' : 'stock-dot out'} />{selected.stock > 0 ? `${selected.stock} packets ready to ship` : 'Currently out of stock'}</div>{customer ? <div className="modal-quantity"><span>How many?</span><QuantityChooser max={Math.max(0, selected.stock - (cart.find((item) => item._id === selected._id)?.quantity || 0))} onOrder={(quantity) => addToCart(selected, quantity)} /></div> : <p className="purchase-note">Sign in with a customer account to add this tea to your cart.</p>}</div></div></div>}
+      {selected && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><div className="product-modal"><button className="modal-close" onClick={() => setSelected(null)} aria-label="Close"><X /></button><div className="modal-photo">{photo(selected.imageUrl) ? <img src={photo(selected.imageUrl)} alt={selected.name} /> : <div className="photo-placeholder tint-1"><Leaf size={58} /></div>}</div><div className="modal-copy"><span className="eyebrow dark-eyebrow">{selected.category} · {selected.weight}</span><h2>{selected.name}</h2><p>{selected.description}</p><div className="modal-price">{money(selected.price)} <small>per packet</small></div><div className="modal-availability"><span className={selected.stock > 0 ? 'stock-dot' : 'stock-dot out'} />{selected.stock > 0 ? `${selected.stock} packets ready to ship` : 'Currently out of stock'}</div>{(customer || !user) ? <div className="modal-quantity"><span>How many?</span><QuantityChooser max={Math.max(0, selected.stock - (cart.find((item) => item._id === selected._id)?.quantity || 0))} onOrder={(quantity) => addToCart(selected, quantity)} /></div> : <p className="purchase-note">Sign in with a customer account to add this tea to your cart.</p>}</div></div></div>}
 
       {authOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { setAuthOpen(false); if (!user) setCheckout(false); } }}><div className="auth-modal"><AuthSlideshow authMode={authMode} onModeSwitch={() => setAuthMode((mode) => mode === 'login' ? 'register' : 'login')} /><div className="auth-panel"><button className="modal-close" onClick={() => { setAuthOpen(false); if (!user) setCheckout(false); }} aria-label="Close"><X /></button><div className="auth-icon"><Leaf /></div><span className="eyebrow dark-eyebrow">{authMode === 'login' ? 'GOOD TO HAVE YOU BACK' : 'A LITTLE MORE GOODNESS'}</span><h2>{authMode === 'login' ? 'Welcome back.' : 'Join the table.'}</h2><p>{authMode === 'login' ? 'Sign in to find your next favourite cup.' : 'Create an account to order your favourite teas.'}</p><form className="auth-form" onSubmit={signIn}>{authMode === 'register' && <label>Your name<input name="name" required minLength="2" autoComplete="name" placeholder="Your name" /> </label>}<label>Email address<input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></label><label>Password<input name="password" type="password" required minLength={authMode === 'register' ? 8 : 1} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} placeholder={authMode === 'register' ? 'At least 8 characters' : 'Your password'} /></label><button className="button button-green full-button" disabled={busy}>{busy ? 'One moment…' : authMode === 'login' ? 'Sign in' : 'Create my account'} <ArrowRight size={16} /></button></form><div className="auth-switch">{authMode === 'login' ? 'New to Ceylon Crown?' : 'Already part of the table?'} <button onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>{authMode === 'login' ? 'Create an account' : 'Sign in'}</button></div></div></div></div>}
 
@@ -568,7 +564,8 @@ function OrderList({ orders, admin, onUpdate, compact = false }) {
   if (!orders.length) return <div className={`empty-state ${admin ? '' : 'customer-empty-orders'}`}>{admin ? 'No orders just yet. Your first parcel is around the corner.' : 'You have no orders yet. Your next favourite cup is waiting.'}</div>;
   return <div className={`order-list ${compact ? 'compact-orders' : ''} ${admin ? 'admin-order-list' : 'customer-order-list'}`}>{orders.map((order) => {
     const pending = order.status === 'pending';
-    const customerName = order.customer?.name || 'Customer';
+    const customerName = order.customer?.name || order.guest?.name || 'Guest';
+    const customerContact = order.customer?.email || [order.guest?.email, order.guest?.phone].filter(Boolean).join(' · ');
     const items = order.items?.length
       ? order.items
       : (order.productName ? [{ productName: order.productName, quantity: order.quantity, unitPrice: order.unitPrice }] : []);
@@ -595,7 +592,7 @@ function OrderList({ orders, admin, onUpdate, compact = false }) {
     }
     return <article className="order-card" key={order._id}>
       <div className="order-icon"><Coffee size={20} /></div>
-      <div className="order-main"><div className="order-title"><b>{items.map((item) => `${item.productName} ×${item.quantity}`).join(', ')}</b><span className={`status-pill status-${order.status}`}>{order.status}</span></div><small>{admin ? `${customerName}${order.customer?.email ? ` · ${order.customer.email}` : ''}` : new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} · {itemCount} packet{itemCount === 1 ? '' : 's'} · Cash on delivery</small>{admin && !compact && <small className="address-line">{order.shippingAddress}</small>}</div>
+      <div className="order-main"><div className="order-title"><b>{items.map((item) => `${item.productName} ×${item.quantity}`).join(', ')}</b><span className={`status-pill status-${order.status}`}>{order.status}</span></div><small>{admin ? `${customerName}${customerContact ? ` · ${customerContact}` : ''}` : new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} · {itemCount} packet{itemCount === 1 ? '' : 's'} · Cash on delivery</small>{admin && !compact && <small className="address-line">{order.shippingAddress}</small>}</div>
       <div className="order-total"><b>{money(order.total)}</b><small>Order total</small></div>
       {admin && pending && <div className="order-actions"><button className="accept-button" onClick={() => onUpdate(order._id, 'accepted')}><Check size={15} /> Accept</button><button className="cancel-button" onClick={() => onUpdate(order._id, 'cancelled')}>Cancel</button></div>}
     </article>;
