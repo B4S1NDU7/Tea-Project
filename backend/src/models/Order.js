@@ -8,8 +8,18 @@ const orderItemSchema = new mongoose.Schema({
   lineTotal: { type: Number, required: true },
 }, { _id: false });
 
+const guestDetailsSchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true, maxlength: 80 },
+  phone: { type: String, required: true, trim: true, maxlength: 30 },
+  email: { type: String, trim: true, lowercase: true, maxlength: 254 },
+}, { _id: false });
+
 const orderSchema = new mongoose.Schema({
-  customer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  customer: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  guest: {
+    type: guestDetailsSchema,
+    required() { return !this.customer; },
+  },
   items: {
     type: [orderItemSchema],
     required: true,

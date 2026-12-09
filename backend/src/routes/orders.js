@@ -2,7 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
-import { authenticate, requireAdmin } from '../middleware/auth.js';
+import { authenticate, optionalAuthenticate, requireAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -14,10 +14,11 @@ async function releaseStock(reservedItems) {
   }
 }
 
-router.post('/', authenticate, async (req, res, next) => {
+router.post('/', optionalAuthenticate, async (req, res, next) => {
   const reservedItems = [];
   try {
-    const { items, productId, quantity, shippingAddress } = req.body;
+    if (req.user?.role === 'admin') return res.status(403).json({ message: 'Administrator accounts cannot place customer orders.' });
+    const { items, productId, quantity, shippingAddress, guest } = req.body;
     const requestedItems = Array.isArray(items) ? items : [{ productId, quantity }];
     if (requestedItems.length < 1 || requestedItems.length > 25) {
       return res.status(400).json({ message: 'A cart must contain between 1 and 25 tea packets.' });
@@ -35,6 +36,23 @@ router.post('/', authenticate, async (req, res, next) => {
     }
     if (typeof shippingAddress !== 'string' || shippingAddress.trim().length < 8) {
       return res.status(400).json({ message: 'Enter a complete delivery address.' });
+    }
+    let guestDetails;
+    if (!req.user) {
+      const name = typeof guest?.name === 'string' ? guest.name.trim() : '';
+      const phone = typeof guest?.phone === 'string' ? guest.phone.trim() : '';
+      const email = typeof guest?.email === 'string' ? guest.email.trim().toLowerCase() : '';
+      const phoneDigits = phone.replace(/\D/g, '');
+      if (name.length < 2 || name.length > 80) {
+        return res.status(400).json({ message: 'Enter your name (2 to 80 characters).' });
+      }
+      if (phoneDigits.length < 7 || phoneDigits.length > 15 || phone.length > 30) {
+        return res.status(400).json({ message: 'Enter a valid contact phone number.' });
+      }
+      if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+        return res.status(400).json({ message: 'Enter a valid email address.' });
+      }
+      guestDetails = { name, phone, ...(email ? { email } : {}) };
     }
 
     for (const item of requestedItems) {
@@ -63,7 +81,7 @@ router.post('/', authenticate, async (req, res, next) => {
     }));
     const total = Number(orderItems.reduce((sum, item) => sum + item.lineTotal, 0).toFixed(2));
     const order = await Order.create({
-      customer: req.user._id,
+      ...(req.user ? { customer: req.user._id } : { guest: guestDetails }),
       items: orderItems,
       total,
       paymentMethod: 'cash_on_delivery',

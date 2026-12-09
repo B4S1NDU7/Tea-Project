@@ -2,10 +2,16 @@ import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
 export async function authenticate(req, res, next) {
-  const token = req.headers.authorization?.startsWith('Bearer ')
-    ? req.headers.authorization.slice(7)
-    : null;
-  if (!token) return res.status(401).json({ message: 'Please log in to continue.' });
+  if (!req.headers.authorization) return res.status(401).json({ message: 'Please log in to continue.' });
+  return optionalAuthenticate(req, res, next);
+}
+
+export async function optionalAuthenticate(req, res, next) {
+  if (!req.headers.authorization) return next();
+  if (!req.headers.authorization.startsWith('Bearer ')) {
+    return res.status(401).json({ message: 'Please log in to continue.' });
+  }
+  const token = req.headers.authorization.slice(7);
 
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);

@@ -66,7 +66,7 @@ function productInput(body, partial = false) {
   return data;
 }
 
-router.get('/', authenticate, async (_req, res, next) => {
+router.get('/', async (_req, res, next) => {
   try {
     const products = await Product.find().sort({ createdAt: -1 });
     return res.json({ products });

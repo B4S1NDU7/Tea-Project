@@ -5,8 +5,8 @@ A full-stack Ceylon Crown tea storefront with customer accounts, a role-based ad
 ## What is included
 
 - One sign-in screen for customers and administrators. Customer registration is public; the initial administrator is created with an interactive CLI command and cannot self-register.
-- Product catalog with search and category filters, packet details, and live inventory.
-- Persistent multi-item cart, quantity controls, address capture, cash on delivery, and customer order history.
+- Public product catalog with search and category filters, packet details, and live inventory.
+- Persistent multi-item cart, quantity controls, address capture, cash-on-delivery checkout for guests or signed-in customers, and customer order history.
 - Admin dashboard, product create/edit/delete with device image uploads, stock tracking, customer account removal, and pending-order accept/cancel actions.
 - Express API with MongoDB/Mongoose, hashed passwords, JWT sessions, role checks, input validation, and request security middleware.
 
@@ -37,7 +37,7 @@ Requirements: Node.js 20+ and a MongoDB database (local or MongoDB Atlas).
    npm run dev
    ```
 
-6. Open the Vite URL printed in the terminal (normally `http://localhost:5173`). Sign in to the admin panel using the email and password entered during admin setup; customers can register from the same sign-in dialog.
+6. Open the Vite URL printed in the terminal (normally `http://localhost:5173`). Browse and order as a guest, create an account to keep an order history, or sign in to the admin panel using the email and password entered during admin setup.
 
 The backend listens on port 5000 by default. `GET /api/health` is available for service health checks. Prices are displayed in Sri Lankan rupees (LKR) in `frontend/src/App.jsx`.
 Product images can be selected from the device as JPEG, PNG, or WebP files up to 5 MB; they are stored with their products in MongoDB.
@@ -54,8 +54,8 @@ This repository is deployable, but a public URL requires your own hosting and Mo
 ## API outline
 
 - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
-- `GET /api/products`; admin-only `POST`, `PATCH /:id`, `DELETE /:id`
-- Customer `POST /api/orders`, `GET /api/orders/mine`
+- Public `GET /api/products`; admin-only `POST`, `PATCH /:id`, `DELETE /:id`
+- Guest or customer `POST /api/orders` (guests provide name, phone, and delivery address; email is optional); customer `GET /api/orders/mine`
 - Admin `GET /api/orders`, `PATCH /api/orders/:id/status`
 - Admin `GET /api/admin/overview`, `GET /api/admin/users`, `DELETE /api/admin/users/:id`
 
