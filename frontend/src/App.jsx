@@ -32,9 +32,9 @@ const authSlides = [
 ];
 
 function App() {
-  const [user, setUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('verdant-user') || 'null'); } catch { return null; }
-  });
+  const [user, setUser] = useState(null);
+  const [adminSetupAvailable, setAdminSetupAvailable] = useState(false);
+  const [authEmail, setAuthEmail] = useState('admin@gmail.com');
   const [cart, setCart] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('verdant-cart') || '[]');
@@ -70,6 +70,20 @@ function App() {
   useEffect(() => {
     localStorage.setItem('verdant-cart', JSON.stringify(cart));
   }, [cart]);
+
+  useEffect(() => {
+    let active = true;
+    api.get('/auth/session')
+      .then(({ data }) => {
+        if (!active) return;
+        setUser(data.user);
+        setAdminSetupAvailable(data.adminSetupAvailable);
+      })
+      .catch((problem) => {
+        if (active) report(messageFrom(problem));
+      });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!productImage) {
@@ -191,11 +205,13 @@ function App() {
     try {
       const form = new FormData(event.currentTarget);
       const payload = { email: form.get('email'), password: form.get('password') };
-      if (authMode === 'register') payload.name = form.get('name');
-      const { data } = await api.post(`/auth/${authMode}`, payload);
+      if (authMode !== 'login') payload.name = form.get('name');
+      const route = authMode === 'admin-setup' ? 'admin-setup' : authMode;
+      const { data } = await api.post(`/auth/${route}`, payload);
       localStorage.setItem('verdant-token', data.token);
       localStorage.setItem('verdant-user', JSON.stringify(data.user));
       setUser(data.user);
+      if (data.user.role === 'admin') setAdminSetupAvailable(false);
       setPage(data.user.role === 'admin' ? 'admin' : checkout && cart.length ? 'checkout' : 'shop');
       setAuthOpen(false);
       notify(`Welcome${data.user.name ? `, ${data.user.name.split(' ')[0]}` : ''}!`);
@@ -332,6 +348,8 @@ function App() {
   };
   const customer = user?.role === 'customer';
   const admin = user?.role === 'admin';
+  const isRegistering = authMode === 'register';
+  const isAdminSetup = authMode === 'admin-setup';
 
   return (
     <div className="app-shell">
@@ -493,13 +511,34 @@ function App() {
         {page === 'customers' && <section className="page-section"><div className="dashboard-title"><span className="eyebrow dark-eyebrow">THE PEOPLE BEHIND THE CUPS</span><h1>Your <em>customers.</em></h1><p>People who have made a little room for Ceylon Crown in their day.</p></div><div className="customer-list">{users.map((person) => <div className="customer-row" key={person._id}><span className="avatar">{person.name.charAt(0).toUpperCase()}</span><div><b>{person.name}</b><small>{person.email}</small></div><span className="joined-date">Joined {new Date(person.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span><button className="delete-action" onClick={() => removeUser(person._id)} aria-label={`Remove ${person.name}`}><Trash2 size={17} /></button></div>)}{!users.length && <div className="empty-state">No customer accounts yet.</div>}</div></section>}
       </main>
 
-      <footer className="site-footer"><div className="footer-main"><div><button className="brand footer-brand" onClick={() => nav('shop')} aria-label="Ceylon Crown Tea home"><img className="brand-logo" src={teaLogo} alt="Ceylon Crown Tea" /></button><p>A slower, more thoughtful cup.<br />From our gardens to your table.</p></div><div><span className="footer-label">COME ON IN</span><button onClick={() => nav('shop')}>The collection</button>{customer && <button onClick={() => nav('orders')}>My orders</button>}</div><div><span className="footer-label">MADE WITH CARE</span><p>Small batch. Grown with care.<br />Always, always brewed with love.</p></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Ceylon Crown Tea</span><span>GOOD TEA, GOOD THINGS <Leaf size={13} /></span></div></footer>
+      <footer className="site-footer"><div className="footer-main"><div><button className="brand footer-brand" onClick={() => nav('shop')} aria-label="Ceylon Crown Tea home"><img className="brand-logo" src={teaLogo} alt="Ceylon Crown Tea" /></button><p>A slower, more thoughtful cup.<br />From our gardens to your table.</p></div><div><span className="footer-label">COME ON IN</span><button onClick={() => nav('shop')}>The collection</button>{customer && <button onClick={() => nav('orders')}>My orders</button>}</div><div><span className="footer-label">MADE WITH CARE</span><p>Small batch. Grown with care.<br />Always, always brewed with love.</p></div></div><p className="local-data-note">Accounts, products and orders are saved only in this browser and are not shared with other visitors.</p><div className="footer-bottom"><span>© {new Date().getFullYear()} Ceylon Crown Tea</span><span>GOOD TEA, GOOD THINGS <Leaf size={13} /></span></div></footer>
 
       {cartOpen && (customer || !user) && <div className="modal-backdrop cart-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCartOpen(false); }}><aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Shopping cart"><div className="cart-drawer-heading"><div><span className="eyebrow dark-eyebrow">YOUR LITTLE COLLECTION</span><h2>Your cart <span>({cartCount})</span></h2></div><button className="modal-close" onClick={() => setCartOpen(false)} aria-label="Close cart"><X /></button></div>{cart.length ? <><div className="cart-lines">{cart.map((item) => <div className="cart-line" key={item._id}>{photo(item.imageUrl) ? <img src={photo(item.imageUrl)} alt="" /> : <div className="cart-line-placeholder"><Leaf /></div>}<div className="cart-line-info"><b>{item.name}</b><small>{item.weight} · {money(item.price)}</small><div className="cart-line-controls"><button disabled={item.quantity <= 1} onClick={() => changeCartQuantity(item._id, item.quantity - 1)} aria-label={`Decrease ${item.name} quantity`}><Minus size={13} /></button><span>{item.quantity}</span><button disabled={item.quantity >= item.stock} onClick={() => changeCartQuantity(item._id, item.quantity + 1)} aria-label={`Increase ${item.name} quantity`}><Plus size={13} /></button><button className="remove-cart-item" onClick={() => removeFromCart(item._id)}>Remove</button></div></div><b className="cart-line-total">{money(item.price * item.quantity)}</b></div>)}</div><div className="cart-drawer-footer"><div className="summary-total"><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><p>Delivery charges calculated at the door, where applicable.</p><button className="button button-green full-button" onClick={proceedToCheckout}>Proceed to checkout <ArrowRight size={16} /></button><button className="continue-shopping" onClick={() => setCartOpen(false)}>Continue shopping</button></div></> : <div className="cart-empty"><ShoppingBag size={30} /><p>Your cart is waiting for a little tea.</p><button className="text-link" onClick={() => { setCartOpen(false); nav('shop'); }}>Browse the collection <ArrowRight size={15} /></button></div>}</aside></div>}
 
       {selected && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><div className="product-modal"><button className="modal-close" onClick={() => setSelected(null)} aria-label="Close"><X /></button><div className="modal-photo">{photo(selected.imageUrl) ? <img src={photo(selected.imageUrl)} alt={selected.name} /> : <div className="photo-placeholder tint-1"><Leaf size={58} /></div>}</div><div className="modal-copy"><span className="eyebrow dark-eyebrow">{selected.category} · {selected.weight}</span><h2>{selected.name}</h2><p>{selected.description}</p><div className="modal-price">{money(selected.price)} <small>per packet</small></div><div className="modal-availability"><span className={selected.stock > 0 ? 'stock-dot' : 'stock-dot out'} />{selected.stock > 0 ? `${selected.stock} packets ready to ship` : 'Currently out of stock'}</div>{(customer || !user) ? <div className="modal-quantity"><span>How many?</span><QuantityChooser max={Math.max(0, selected.stock - (cart.find((item) => item._id === selected._id)?.quantity || 0))} onOrder={(quantity) => addToCart(selected, quantity)} /></div> : <p className="purchase-note">Sign in with a customer account to add this tea to your cart.</p>}</div></div></div>}
 
-      {authOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { setAuthOpen(false); if (!user) setCheckout(false); } }}><div className="auth-modal"><AuthSlideshow authMode={authMode} onModeSwitch={() => setAuthMode((mode) => mode === 'login' ? 'register' : 'login')} /><div className="auth-panel"><button className="modal-close" onClick={() => { setAuthOpen(false); if (!user) setCheckout(false); }} aria-label="Close"><X /></button><div className="auth-icon"><Leaf /></div><span className="eyebrow dark-eyebrow">{authMode === 'login' ? 'GOOD TO HAVE YOU BACK' : 'A LITTLE MORE GOODNESS'}</span><h2>{authMode === 'login' ? 'Welcome back.' : 'Join the table.'}</h2><p>{authMode === 'login' ? 'Sign in to find your next favourite cup.' : 'Create an account to order your favourite teas.'}</p><form className="auth-form" onSubmit={signIn}>{authMode === 'register' && <label>Your name<input name="name" required minLength="2" autoComplete="name" placeholder="Your name" /> </label>}<label>Email address<input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></label><label>Password<input name="password" type="password" required minLength={authMode === 'register' ? 8 : 1} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} placeholder={authMode === 'register' ? 'At least 8 characters' : 'Your password'} /></label><button className="button button-green full-button" disabled={busy}>{busy ? 'One moment…' : authMode === 'login' ? 'Sign in' : 'Create my account'} <ArrowRight size={16} /></button></form><div className="auth-switch">{authMode === 'login' ? 'New to Ceylon Crown?' : 'Already part of the table?'} <button onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>{authMode === 'login' ? 'Create an account' : 'Sign in'}</button></div></div></div></div>}
+      {authOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { setAuthOpen(false); if (!user) setCheckout(false); } }}>
+        <div className="auth-modal">
+          <AuthSlideshow authMode={authMode} onModeSwitch={() => setAuthMode((mode) => mode === 'login' ? 'register' : 'login')} />
+          <div className="auth-panel">
+            <button className="modal-close" onClick={() => { setAuthOpen(false); if (!user) setCheckout(false); }} aria-label="Close"><X /></button>
+            <div className="auth-icon"><Leaf /></div>
+            <span className="eyebrow dark-eyebrow">{authMode === 'login' ? 'GOOD TO HAVE YOU BACK' : isAdminSetup ? 'THIS BROWSER ONLY' : 'A LITTLE MORE GOODNESS'}</span>
+            <h2>{authMode === 'login' ? 'Welcome back.' : isAdminSetup ? 'Set up local admin.' : 'Join the table.'}</h2>
+            <p>{authMode === 'login' ? 'Sign in to find your next favourite cup.' : isAdminSetup ? 'Create the administrator account for this browser.' : 'Create an account to keep your order history in this browser.'}</p>
+            {authMode === 'login' && <p className="local-admin-note">Default admin: admin@gmail.com / admin12345. These public credentials let anyone sign in as admin; data remains local to this browser.</p>}
+            <form className="auth-form" onSubmit={signIn}>
+              {(isRegistering || isAdminSetup) && <label>Your name<input name="name" required minLength="2" maxLength="80" autoComplete="name" placeholder="Your name" /></label>}
+              <label>Email address<input name="email" type="email" required autoComplete="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} placeholder="you@example.com" /></label>
+              <label>Password<input name="password" type="password" required minLength={authMode === 'login' ? 1 : 8} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} placeholder={authMode === 'login' ? 'Your password' : 'At least 8 characters'} /></label>
+              <button className="button button-green full-button" disabled={busy}>{busy ? 'One moment…' : authMode === 'login' ? 'Sign in' : isAdminSetup ? 'Create local admin' : 'Create my account'} <ArrowRight size={16} /></button>
+            </form>
+            <div className="auth-switch">{authMode === 'login' ? 'New to Ceylon Crown?' : 'Already part of the table?'} <button onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>{authMode === 'login' ? 'Create an account' : 'Sign in'}</button></div>
+            {adminSetupAvailable && authMode === 'login' && <button className="text-link local-admin-link" onClick={() => { setAuthEmail('admin@gmail.com'); setAuthMode('admin-setup'); }}>Set up this browser's administrator</button>}
+            {isAdminSetup && <p className="local-admin-note">Suggested email: admin@gmail.com. Choose a private password; local administrator access is not secure and applies only to this browser.</p>}
+          </div>
+        </div>
+      </div>}
 
       {(notice || error) && <div className={`toast ${error ? 'toast-error' : ''}`} role="status">{error ? <X size={16} /> : <Check size={16} />}{error || notice}<button onClick={() => { setNotice(''); setError(''); }}><X size={15} /></button></div>}
     </div>

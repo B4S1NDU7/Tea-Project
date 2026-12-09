@@ -540,6 +540,7 @@ button:disabled { cursor: not-allowed; opacity: .56; }
 .footer-main > div:nth-child(2) > button:hover { color: var(--leaf); }
 .footer-bottom { min-height: 49px; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid rgba(221, 234, 200, .22); color: #bfd0be; font: 9px var(--mono); }
 .footer-bottom span:last-child { display: flex; align-items: center; gap: 8px; color: var(--leaf); }
+.local-data-note { position: relative; z-index: 1; margin: 0 0 12px; color: #bfd0be; font-size: 10px; line-height: 1.6; text-align: center; }
 
 .page-section { max-width: 1240px; min-height: 500px; margin: 0 auto; padding: 63px 30px 90px; }
 .dashboard-title { margin-bottom: 35px; }
@@ -1140,6 +1141,8 @@ button:disabled { cursor: not-allowed; opacity: .56; }
 .auth-panel .auth-form .button { min-height: 44px; margin-top: 3px; font-size: 12px; }
 .auth-panel .auth-switch { margin-top: 15px; font-size: 10px; }
 .auth-panel .auth-switch button { font-size: 10px; }
+.local-admin-link { align-self: center; margin-top: 12px; font-size: 10px; }
+.local-admin-note { margin-top: 12px !important; font-size: 10px !important; text-align: center; }
 .auth-modal > .auth-panel > .modal-close { top: 13px; right: 13px; }
 
 @keyframes auth-photo-reveal {
