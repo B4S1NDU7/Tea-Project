@@ -25,6 +25,6 @@ Existing backend products, accounts, and orders are not imported. Each browser g
 
 ## Deploy
 
-Deploy `frontend` as a static Vite site. No `VITE_API_URL` or backend environment variables are required. The deployed site still stores its data separately in each visitor's browser, so it cannot provide a shared shop or centrally managed admin order list.
+The repository includes Vercel settings to install dependencies from `frontend`, build the Vite app, and publish `frontend/dist`. Import the repository into Vercel and deploy; no backend or environment variables are required. Each browser gets its own products, accounts, and orders, so this does not provide a shared shop or centrally managed admin order list.
 
 Product images can be selected from the device as JPEG, PNG, or WebP files up to 5 MB. They are stored in the browser's IndexedDB along with the local product data.
